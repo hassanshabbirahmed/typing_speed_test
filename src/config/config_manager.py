@@ -70,7 +70,7 @@ class ConfigManager:
         else:
             difficulties = json.loads(difficulties_file.read_text())
         
-        # Create configuration
+        # Create configuration with modern color scheme
         self._config = Config(
             env=env,
             debug=env == 'development',
@@ -78,13 +78,13 @@ class ConfigManager:
             scores_file=data_dir / 'typing_scores.json',
             word_lists_file=assets_dir / 'word_lists.json',
             max_high_scores=int(os.getenv('MAX_HIGH_SCORES', '10')),
-            window_size=os.getenv('WINDOW_SIZE', '800x400'),
+            window_size=os.getenv('WINDOW_SIZE', '900x600'),
             window_title=os.getenv('WINDOW_TITLE', 'Typing Speed Test'),
-            window_bg=os.getenv('WINDOW_BG', '#f0f0f0'),
-            primary_color=os.getenv('PRIMARY_COLOR', '#333333'),
-            secondary_color=os.getenv('SECONDARY_COLOR', '#f0f0f0'),
-            title_font=('Helvetica', 24, 'bold'),
-            text_font=('Helvetica', 12),
+            window_bg=os.getenv('WINDOW_BG', '#1a1a2e'),
+            primary_color=os.getenv('PRIMARY_COLOR', '#eee'),
+            secondary_color=os.getenv('SECONDARY_COLOR', '#16213e'),
+            title_font=('Segoe UI', 32, 'bold'),
+            text_font=('Segoe UI', 14),
             difficulties=difficulties
         )
     

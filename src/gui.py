@@ -9,7 +9,7 @@ from .game_logic import GameManager
 from .high_scores import HighScores
 from .settings import (
     WINDOW_SIZE, WINDOW_TITLE, WINDOW_BG,
-    TITLE_FONT, TEXT_FONT, PRIMARY_COLOR
+    TITLE_FONT, TEXT_FONT, PRIMARY_COLOR, SECONDARY_COLOR
 )
 import time
 
@@ -22,127 +22,213 @@ class TypingSpeedGUI:
         self.root.title(WINDOW_TITLE)
         self.root.geometry(WINDOW_SIZE)
         self.root.configure(bg=WINDOW_BG)
-        
+
         word_list_path = word_list_file or Path("assets/wordlist.txt")
         scores_path = scores_file or Path("data/scores.json")
-        
+
         self.game = GameManager(word_list_path)
         self.high_scores = HighScores(scores_path)
         self.current_text = ""
         self.typed_chars = 0
         self.timer_id = None
-        
+
         # Initialize difficulty variable
         self.difficulty_var = tk.StringVar(value='medium')
         self.difficulty_var.trace_add('write', self._on_difficulty_change)
-        
+
+        self._setup_styles()
         self._create_widgets()
         self._setup_bindings()
-    
+
+    def _setup_styles(self) -> None:
+        """Setup custom ttk styles for modern UI."""
+        style = ttk.Style()
+
+        # Modern button style
+        style.configure('Modern.TButton',
+                       font=('Segoe UI', 11, 'bold'),
+                       padding=10,
+                       relief='flat')
+
+        # Accent button style (for Start button)
+        style.configure('Accent.TButton',
+                       font=('Segoe UI', 11, 'bold'),
+                       padding=10,
+                       relief='flat')
+
+        # Radio button style
+        style.configure('Modern.TRadiobutton',
+                       font=('Segoe UI', 10),
+                       background=WINDOW_BG,
+                       foreground=PRIMARY_COLOR)
+
+        # Label style
+        style.configure('Modern.TLabel',
+                       background=WINDOW_BG,
+                       foreground=PRIMARY_COLOR,
+                       font=TEXT_FONT)
+
+        # Stats label style
+        style.configure('Stats.TLabel',
+                       background=SECONDARY_COLOR,
+                       foreground='#0fa',
+                       font=('Segoe UI', 16, 'bold'),
+                       padding=15)
+
+        # Frame style
+        style.configure('Modern.TFrame',
+                       background=WINDOW_BG)
+
+        style.configure('Card.TFrame',
+                       background=SECONDARY_COLOR,
+                       relief='flat')
+
     def _create_widgets(self) -> None:
         """Create GUI widgets."""
-        # Title
+        # Title with emoji
         self.title_label = ttk.Label(
             self.root,
-            text="Typing Speed Test",
+            text="⌨️  Typing Speed Test",
             font=TITLE_FONT,
             background=WINDOW_BG,
             foreground=PRIMARY_COLOR
         )
-        self.title_label.pack(pady=20)
-        
-        # Difficulty selection
-        difficulty_frame = ttk.Frame(self.root)
-        difficulty_frame.pack(pady=10)
-        
-        ttk.Label(difficulty_frame, text="Difficulty:").pack(side=tk.LEFT, padx=5)
+        self.title_label.pack(pady=30)
+
+        # Difficulty selection with modern styling
+        difficulty_frame = ttk.Frame(self.root, style='Modern.TFrame')
+        difficulty_frame.pack(pady=15)
+
+        ttk.Label(
+            difficulty_frame,
+            text="Difficulty:",
+            style='Modern.TLabel'
+        ).pack(side=tk.LEFT, padx=10)
+
         for diff in ['easy', 'medium', 'hard']:
             ttk.Radiobutton(
                 difficulty_frame,
                 text=diff.capitalize(),
                 variable=self.difficulty_var,
-                value=diff
-            ).pack(side=tk.LEFT, padx=5)
+                value=diff,
+                style='Modern.TRadiobutton'
+            ).pack(side=tk.LEFT, padx=10)
         
-        # Text display
+        # Text display container with card styling
+        text_container = ttk.Frame(self.root, style='Card.TFrame')
+        text_container.pack(pady=20, padx=40, fill=tk.BOTH)
+
         self.text_display = tk.Text(
-            self.root,
-            height=3,
-            width=50,
-            font=TEXT_FONT,
+            text_container,
+            height=4,
+            width=60,
+            font=('Segoe UI', 16),
             wrap=tk.WORD,
-            state='disabled'
+            state='disabled',
+            bg=SECONDARY_COLOR,
+            fg=PRIMARY_COLOR,
+            relief='flat',
+            padx=20,
+            pady=20,
+            insertbackground='#0fa',
+            selectbackground='#0fa',
+            selectforeground=SECONDARY_COLOR
         )
-        self.text_display.pack(pady=20)
+        self.text_display.pack(pady=15, padx=15)
+
+        # Configure text tags with modern colors
+        self.text_display.tag_configure('correct', foreground='#0fa')
+        self.text_display.tag_configure('incorrect', foreground='#f06', font=('Segoe UI', 16, 'bold'))
         
-        # Configure text tags for coloring
-        self.text_display.tag_configure('correct', foreground='green')
-        self.text_display.tag_configure('incorrect', foreground='red')
-        
-        # Input field
-        self.input_field = ttk.Entry(
-            self.root,
-            width=50,
-            font=TEXT_FONT,
-            state='disabled'
+        # Input field with modern styling
+        input_container = ttk.Frame(self.root, style='Card.TFrame')
+        input_container.pack(pady=10, padx=40, fill=tk.X)
+
+        self.input_field = tk.Entry(
+            input_container,
+            width=60,
+            font=('Segoe UI', 16),
+            state='disabled',
+            bg=SECONDARY_COLOR,
+            fg=PRIMARY_COLOR,
+            relief='flat',
+            insertbackground='#0fa',
+            selectbackground='#0fa',
+            selectforeground=SECONDARY_COLOR
         )
-        self.input_field.pack(pady=10)
-        
-        # Timer label
+        self.input_field.pack(pady=15, padx=15, ipady=8)
+
+        # Timer label with modern styling
         self.timer_label = ttk.Label(
             self.root,
-            text="Time: 0",
-            font=TEXT_FONT
+            text="⏱️ Time: 0s",
+            font=('Segoe UI', 14),
+            background=WINDOW_BG,
+            foreground='#fa0'
         )
-        self.timer_label.pack(pady=10)
+        self.timer_label.pack(pady=15)
         
-        # Control buttons frame
-        button_frame = ttk.Frame(self.root)
-        button_frame.pack(pady=10)
-        
-        # Start button
+        # Control buttons frame with modern styling
+        button_frame = ttk.Frame(self.root, style='Modern.TFrame')
+        button_frame.pack(pady=15)
+
+        # Start button with accent styling
         self.start_button = ttk.Button(
             button_frame,
-            text="Start",
-            command=self.start_game
+            text="▶ Start Test",
+            command=self.start_game,
+            style='Accent.TButton'
         )
-        self.start_button.pack(side=tk.LEFT, padx=5)
-        
+        self.start_button.pack(side=tk.LEFT, padx=8)
+
         # Stop button
         self.stop_button = ttk.Button(
             button_frame,
-            text="Stop",
+            text="⏹ Stop",
             command=self.stop_game,
-            state='disabled'
+            state='disabled',
+            style='Modern.TButton'
         )
-        self.stop_button.pack(side=tk.LEFT, padx=5)
-        
+        self.stop_button.pack(side=tk.LEFT, padx=8)
+
         # Reset button
         self.reset_button = ttk.Button(
             button_frame,
-            text="Reset",
+            text="↻ Reset",
             command=self.reset_game,
-            state='disabled'
+            state='disabled',
+            style='Modern.TButton'
         )
-        self.reset_button.pack(side=tk.LEFT, padx=5)
+        self.reset_button.pack(side=tk.LEFT, padx=8)
         
-        # Stats frame
-        stats_frame = ttk.Frame(self.root)
+        # Stats frame with card styling
+        stats_container = ttk.Frame(self.root, style='Card.TFrame')
+        stats_container.pack(pady=15, padx=40, fill=tk.X)
+
+        stats_frame = ttk.Frame(stats_container, style='Card.TFrame')
         stats_frame.pack(pady=10)
-        
+
         self.wpm_label = ttk.Label(
             stats_frame,
             text="0 WPM",
-            font=TEXT_FONT
+            style='Stats.TLabel'
         )
-        self.wpm_label.pack(side=tk.LEFT, padx=10)
-        
+        self.wpm_label.pack(side=tk.LEFT, padx=20)
+
+        ttk.Label(
+            stats_frame,
+            text="|",
+            background=SECONDARY_COLOR,
+            foreground=PRIMARY_COLOR,
+            font=('Segoe UI', 16)
+        ).pack(side=tk.LEFT, padx=10)
+
         self.accuracy_label = ttk.Label(
             stats_frame,
-            text="100%",
-            font=TEXT_FONT
+            text="100% Accuracy",
+            style='Stats.TLabel'
         )
-        self.accuracy_label.pack(side=tk.LEFT, padx=10)
+        self.accuracy_label.pack(side=tk.LEFT, padx=20)
     
     def _setup_bindings(self) -> None:
         """Setup keyboard bindings."""
@@ -216,9 +302,9 @@ class TypingSpeedGUI:
         self.start_button.configure(state='normal')
         self.stop_button.configure(state='disabled')
         self.reset_button.configure(state='disabled')
-        self.timer_label.configure(text="Time: 0")
+        self.timer_label.configure(text="⏱️ Time: 0s")
         self.wpm_label.configure(text="0 WPM")
-        self.accuracy_label.configure(text="100%")
+        self.accuracy_label.configure(text="100% Accuracy")
     
     def check_progress(self, event: Optional[tk.Event] = None) -> None:
         """Check typing progress."""
@@ -245,7 +331,7 @@ class TypingSpeedGUI:
         # Update stats
         results = self.game.calculate_results(typed_text)
         self.wpm_label.configure(text=f"{results['wpm']} WPM")
-        self.accuracy_label.configure(text=f"{results['accuracy']}%")
+        self.accuracy_label.configure(text=f"{results['accuracy']}% Accuracy")
         
         # Check if test is complete
         if len(typed_text) >= len(self.current_text) or self.game.is_time_up():
@@ -260,9 +346,9 @@ class TypingSpeedGUI:
         """Update the timer display."""
         if not self.game.start_time:
             return
-            
+
         elapsed = int(time.time() - self.game.start_time)
-        self.timer_label.configure(text=f"Time: {elapsed}")
+        self.timer_label.configure(text=f"⏱️ Time: {elapsed}s")
         
         if not self.game.is_time_up():
             self.timer_id = self.root.after(100, self._update_timer)
